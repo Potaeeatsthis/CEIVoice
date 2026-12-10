@@ -32,7 +32,12 @@ async function getTickets(userId: string) {
     status: ticket.status,
     priority: ticket.priority,
     deadline: ticket.deadline,
-    assignee_name: ticket.assigned_to_user?.full_name ?? null,
+    created_at: ticket.created_at,
+    assigned_to_user: ticket.assigned_to_user as unknown as { full_name: string } | null,
+    created_by_user: ticket.created_by_user as unknown as {
+      full_name: string;
+      email: string;
+    } | null,
   }));
 }
 

@@ -1,5 +1,6 @@
 // src/app/api/auth/register/route.ts
 
+import { createElement } from 'react';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { hashPassword } from '@/lib/auth';
@@ -62,7 +63,10 @@ export async function POST(request: Request) {
         from: 'CEiVoice Support <support@ceivoice.com>',
         to: email,
         subject: 'Welcome to CEiVoice!',
-        react: WelcomeEmail({ fullName: full_name || 'User', role: assignedRole }),
+        react: createElement(WelcomeEmail, {
+          fullName: full_name || 'User',
+          role: assignedRole,
+        }),
       })
       .catch((err) => console.error('Failed to send welcome email:', err));
 

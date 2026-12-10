@@ -1,5 +1,6 @@
 // src/lib/email.ts
 
+import { createElement } from 'react';
 import { Resend } from 'resend';
 import TicketUpdateEmail from '@/components/emails/TicketUpdateEmail';
 import TicketCreatedEmail from '@/components/emails/TicketCreatedEmail';
@@ -23,7 +24,7 @@ function ticketUrlForRole(role: string, ticketId: string | number): string {
   return `${APP_URL}/tickets/${ticketId}`;
 }
 
-function dashboardUrlForRole(role: string): string {
+export function dashboardUrlForRole(role: string): string {
   if (role === 'ADMIN')    return `${APP_URL}/admin/tickets`;
   if (role === 'ASSIGNEE') return `${APP_URL}/assignee/tickets`;
   return `${APP_URL}/tickets`;
@@ -201,7 +202,7 @@ export async function sendWelcomeEmail(
     from: 'CEiVoice System <support@ceivoice.com>',
     to: userEmail,
     subject: 'Welcome to CEiVoice',
-    react: WelcomeEmail({ fullName, role }),
+    react: createElement(WelcomeEmail, { fullName, role }),
   });
 }
 
@@ -220,7 +221,7 @@ export async function sendPasswordResetEmail(
     from: 'CEiVoice Security <support@ceivoice.com>',
     to: userEmail,
     subject: 'Reset your CEiVoice password',
-    react: ResetPasswordEmail({ name, link }),
+    react: createElement(ResetPasswordEmail, { name, link }),
   });
 
   if (error) {
@@ -243,7 +244,7 @@ export async function sendPasswordChangedEmail(
     from: 'CEiVoice Security <support@ceivoice.com>',
     to: userEmail,
     subject: 'Your CEiVoice password was changed',
-    react: PasswordChangedEmail({ name }),
+    react: createElement(PasswordChangedEmail, { name }),
   });
 }
 

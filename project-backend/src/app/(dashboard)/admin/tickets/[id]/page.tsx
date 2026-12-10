@@ -13,8 +13,8 @@ async function getData(ticketId: string) {
   const userRole = cookieStore.get('user_role')?.value || 'USER';
 
 
-  if (userRole !== 'ADMIN' && userRole !== 'ASSIGNEE') {
-    return { authorized: false };
+  if (!userId || (userRole !== 'ADMIN' && userRole !== 'ASSIGNEE')) {
+    return { authorized: false } as const;
   }
 
   // 🛑 AUTO FAIL CHECK
@@ -61,12 +61,17 @@ async function getData(ticketId: string) {
     .eq('parent_ticket_id', ticketId);
   
   return { 
-    authorized: true,
+    authorized: true as const,
     ticket, 
     comments: comments || [], 
     currentUser: { id: userId, role: userRole },
     allUsers: staffUsers || [],
-    linkedTickets: linkedTickets || [] // 👈 Pass this to the return object
+    linkedTickets: (linkedTickets || []) as unknown as {
+      id: string;
+      title: string;
+      status: string;
+      created_by_user: { email: string };
+    }[] // 👈 Pass this to the return object
   };
 }
 

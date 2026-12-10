@@ -4,6 +4,7 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { cookies } from 'next/headers';
 import { Resend } from 'resend'; // Ensure you have 'resend' installed
 import RoleUpdatedEmail from '@/components/emails/RoleUpdatedEmail';
+import { dashboardUrlForRole } from '@/lib/email';
 
 // Initialize Resend with your API Key
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -49,7 +50,8 @@ export async function PATCH(
           subject: 'Your CEIVoice Role Has Been Updated',
           react: RoleUpdatedEmail({ 
             userName: updatedUser.full_name || 'User', 
-            newRole: role 
+            newRole: role,
+            dashboardUrl: dashboardUrlForRole(role),
           }),
         });
       } catch (emailError) {

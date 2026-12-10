@@ -1,4 +1,7 @@
 {
+  "scripts": {
+    "build": "npm --prefix project-backend run build"
+  },
   "dependencies": {
     "@react-email/components": "^1.0.3",
     "@react-email/render": "^2.0.1",

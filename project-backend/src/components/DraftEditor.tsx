@@ -4,8 +4,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 import PriorityIcon from './PriorityIcon';
-import Toast from './Toast';
 
 type User = { id: string; full_name: string; role?: string; };
 type Ticket = {
@@ -19,13 +19,13 @@ type Ticket = {
   created_at: string;
   assigned_to: string | null;
   created_by_user: { email: string };
+  ai_solution?: string | null;
   img?: string[] | null;
 };
 
 export default function DraftEditor({ ticket, allUsers }: { ticket: Ticket; allUsers: User[] }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -63,10 +63,10 @@ export default function DraftEditor({ ticket, allUsers }: { ticket: Ticket; allU
         router.push('/admin/tickets');
       } else {
         router.refresh();
-        setToast({ msg: 'Draft changes saved successfully.', type: 'success' });
+        toast.success('Draft changes saved successfully.');
       }
-    } catch (error) {
-      setToast({ msg: 'Failed to save changes.', type: 'error' });
+    } catch {
+      toast.error('Failed to save changes.');
     } finally {
       setLoading(false);
     }
@@ -79,14 +79,6 @@ export default function DraftEditor({ ticket, allUsers }: { ticket: Ticket; allU
   return (
     <div className="max-w-6xl mx-auto h-[calc(100vh-64px)] flex flex-col animate-in fade-in slide-in-from-bottom-4 duration-500 relative overflow-hidden">
       
-      {toast && (
-        <Toast 
-          message={toast.msg} 
-          type={toast.type} 
-          onClose={() => setToast(null)} 
-        />
-      )}
-
       {/* --- HEADER --- */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-8 pt-4">
         <div>

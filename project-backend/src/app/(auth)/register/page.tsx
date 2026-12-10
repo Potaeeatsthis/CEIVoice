@@ -122,7 +122,7 @@ export default function RegisterPage() {
   );
 
   return (
-    <GoogleOAuthProvider clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!}>
+    <GoogleOAuthProvider clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!} locale="en">
       <div className="flex flex-col space-y-2 text-center">
         <h1 className="text-2xl font-semibold tracking-tight text-white">Create an account</h1>
         <p className="text-sm text-zinc-400">Enter your details below to get started</p>
@@ -302,8 +302,7 @@ export default function RegisterPage() {
             theme="filled_black"
             width="350"
             text="signup_with"
-            shape="rect"
-	    locale="en"
+            shape="rectangular"
           />
         </div>
 

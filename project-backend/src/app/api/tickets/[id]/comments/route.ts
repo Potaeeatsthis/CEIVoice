@@ -73,7 +73,7 @@ export async function POST(
 
     // Don't send email notifications for internal notes
     if (!finalIsInternal) {
-      const { data: ticket } = await supabaseAdmin
+      const { data: rawTicket } = await supabaseAdmin
         .from('tickets')
         .select(`
           id, title, assigned_to, created_by, last_email_sent_at,
@@ -82,6 +82,25 @@ export async function POST(
         `)
         .eq('id', id)
         .single();
+
+      // Supabase infers FK relations as arrays without generated Database types.
+      // At runtime each `*_user` relation is a single object (many-to-one FK).
+      type RelationUser = {
+        id: string;
+        email: string;
+        full_name: string;
+        role: string;
+        last_seen_at: string | null;
+      };
+      const ticket = rawTicket as unknown as {
+        id: string;
+        title: string;
+        assigned_to: string | null;
+        created_by: string | null;
+        last_email_sent_at: string | null;
+        created_by_user: RelationUser | null;
+        assigned_to_user: RelationUser | null;
+      } | null;
 
       console.log(`📋 Ticket data:`, {
         ticketId: ticket?.id,

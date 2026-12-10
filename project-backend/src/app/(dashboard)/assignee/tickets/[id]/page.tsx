@@ -14,7 +14,7 @@ async function getData(ticketId: string) {
 
   // 🔒 Only ASSIGNEE allowed
   if (!userId || userRole !== 'ASSIGNEE') {
-    return { authorized: false };
+    return { authorized: false } as const;
   }
 
   // 🔒 Only THEIR ticket
@@ -45,7 +45,7 @@ async function getData(ticketId: string) {
     .eq('role', 'ASSIGNEE');
 
   return {
-    authorized: true,
+    authorized: true as const,
     ticket,
     comments: comments || [],
     currentUser: { id: userId, role: userRole },

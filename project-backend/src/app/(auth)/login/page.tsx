@@ -178,8 +178,7 @@ function LoginForm() {
             theme="filled_black"
             width="350"
             text="continue_with"
-            shape="rect"
-            locale="en"
+            shape="rectangular"
           />
         </div>
       </div>
@@ -196,7 +195,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <GoogleOAuthProvider clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!}>
+    <GoogleOAuthProvider clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!} locale="en">
       <Suspense>
         <LoginForm />
       </Suspense>

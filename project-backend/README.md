@@ -31,6 +31,50 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 
 ## Deploy on Vercel
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Vercel hosts the Next.js app only. RabbitMQ and the Python ML worker must be hosted separately.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Project settings
+
+- **Root Directory:** `project-backend`
+- **Framework Preset:** Next.js
+- **Install Command:** `npm ci`
+- **Build Command:** `npm run build`
+- **Output Directory:** leave the default
+
+Install dependencies in `project-backend`. The repo-root `npm run build` only forwards to `npm --prefix project-backend run build`; it does not install the subdirectory dependencies.
+
+### Environment variables
+
+Server-side:
+
+- `SUPABASE_URL`
+- `SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_KEY`
+- `RESEND_API_KEY`
+- `JWT_SECRET`
+- `GOOGLE_CLIENT_ID`
+- `ADMIN_EMAIL_ADDRESS`
+
+Public (exposed to the browser; set before building because Next.js inlines them):
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `NEXT_PUBLIC_GOOGLE_CLIENT_ID`
+- `NEXT_PUBLIC_APP_URL`
+
+RabbitMQ (required for ticket publishing; values for the separately hosted broker):
+
+- `RABBITMQ_HOST`
+- `RABBITMQ_USER`
+- `RABBITMQ_PASS`
+
+`NEXT_PUBLIC_GOOGLE_CLIENT_ID` must be the same Google OAuth client ID as `GOOGLE_CLIENT_ID`.
+
+### External services
+
+- **Google OAuth:** add the deployed domain to the OAuth client's authorized JavaScript origins and any required authorized domains.
+- **Resend:** verify the sender domain or address the app sends from.
+- **RabbitMQ / ML worker:** host separately (for example, on a VPS with Docker Compose). Vercel does not run `docker compose` or long-lived worker processes, and the RabbitMQ consumer belongs with the ML worker rather than on Vercel.
+- **RabbitMQ connection:** the app connects with `amqp://<user>:<pass>@<host>:5672` in `src/lib/rabbitmq.ts`. The port and non-TLS protocol are fixed, so a broker that only offers AMQP over TLS (for example `amqps://` on 5671) is not supported without a code change.
+
+See the [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.

@@ -9,7 +9,7 @@ async function getData(ticketId: number) {
   const cookieStore = await cookies();
   const userId = cookieStore.get('user_id')?.value;
 
-  if (!userId) return { authorized: false };
+  if (!userId) return { authorized: false } as const;
 
   const { data: ticket } = await supabaseAdmin
     .from('tickets')
@@ -26,7 +26,7 @@ async function getData(ticketId: number) {
     .eq('ticket_id', ticketId)
     .order('created_at', { ascending: true });
 
-  return { authorized: true, ticket, comments: comments || [] };
+  return { authorized: true as const, ticket, comments: comments || [] };
 }
 
 export default async function UserTicketDetailPage({
