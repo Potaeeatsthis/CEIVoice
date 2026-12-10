@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
-import { publishToQueue } from '@/lib/rabbitmq';
+import { publishToQueue, resolveRabbitUrl } from '@/lib/rabbitmq';
 import { sendTicketCreatedEmail } from '@/lib/email';
 
 export async function GET(request: Request) {
@@ -100,6 +100,9 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
+
+    // Fail before mutating data or sending email if the broker is misconfigured.
+    resolveRabbitUrl();
 
     const { data: ticket, error } = await supabaseAdmin
       .from('tickets')

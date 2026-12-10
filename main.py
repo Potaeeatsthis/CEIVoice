@@ -22,6 +22,7 @@ SUPABASE_URL = os.getenv("SUPABASE_URL")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 RESEND_API_KEY = os.getenv("RESEND_API_KEY")
 
+RABBITMQ_URL = os.getenv("RABBITMQ_URL")
 RABBITMQ_HOST = os.getenv("RABBITMQ_HOST", "localhost")
 RABBITMQ_PORT = int(os.getenv("RABBITMQ_PORT", 5672))
 RABBITMQ_USER = os.getenv("RABBITMQ_USER", "guest")
@@ -285,17 +286,39 @@ def rabbitmq_callback(ch, method, properties, body):
         print(f" [!] Worker Logic Error: {e}")
         ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
 
+def build_rabbitmq_parameters(rabbitmq_url, host, port, user, password):
+    """Build Pika parameters, preferring RABBITMQ_URL over legacy settings."""
+    if rabbitmq_url:
+        # URLParameters supports amqps, vhosts, and escaped credentials.
+        # TLS certificate validation uses pika's secure default context.
+        parameters = pika.URLParameters(rabbitmq_url)
+        if parameters.heartbeat is None:
+            parameters.heartbeat = 600
+        return parameters
+
+    credentials = pika.PlainCredentials(user, password)
+    return pika.ConnectionParameters(
+        host=host,
+        port=port,
+        credentials=credentials,
+        heartbeat=600,
+    )
+
+
 def start_consumer():
     """Connects to RabbitMQ and starts the blocking consumer loop."""
-    print(f"Connecting to RabbitMQ at {RABBITMQ_HOST}...")
+    if RABBITMQ_URL:
+        print("Connecting to RabbitMQ using RABBITMQ_URL...")
+    else:
+        print(f"Connecting to RabbitMQ at {RABBITMQ_HOST}...")
     while True:
         try:
-            credentials = pika.PlainCredentials(RABBITMQ_USER, RABBITMQ_PASS)
-            parameters = pika.ConnectionParameters(
-                host=RABBITMQ_HOST, 
-                port=RABBITMQ_PORT, 
-                credentials=credentials,
-                heartbeat=600
+            parameters = build_rabbitmq_parameters(
+                RABBITMQ_URL,
+                RABBITMQ_HOST,
+                RABBITMQ_PORT,
+                RABBITMQ_USER,
+                RABBITMQ_PASS,
             )
             connection = pika.BlockingConnection(parameters)
             channel = connection.channel()
@@ -307,9 +330,9 @@ def start_consumer():
             print("AI Worker Listening for new tickets (RabbitMQ)...")
             channel.start_consuming()
 
-        except Exception: 
-            print("RabbitMQ Connection Failed. Retrying in 5s...")
-            traceback.print_exc()
+        except Exception as exc:
+            # Keep retry diagnostics free of URLs, credentials, and tracebacks.
+            print(f"RabbitMQ Connection Failed ({type(exc).__name__}). Retrying in 5s...")
             time.sleep(5)
 
 @app.on_event("startup")
