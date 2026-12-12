@@ -2,17 +2,16 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
-
-const PASSWORD_RULES = [
-  { label: 'At least 8 characters',  test: (p: string) => p.length >= 8 },
-  { label: 'One uppercase letter',   test: (p: string) => /[A-Z]/.test(p) },
-  { label: 'One number',             test: (p: string) => /[0-9]/.test(p) },
-  { label: 'One special character',  test: (p: string) => /[^A-Za-z0-9]/.test(p) },
-];
+import { evaluatePassword } from '@/lib/password';
+import {
+  PasswordRequirements,
+  PasswordStrengthBar,
+  PasswordVisibilityToggle,
+} from '@/components/PasswordUI';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -23,13 +22,9 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-  const [ruleResults, setRuleResults] = useState<boolean[]>([false, false, false, false]);
   const [passwordFocused, setPasswordFocused] = useState(false);
 
-  useEffect(() => {
-    setRuleResults(PASSWORD_RULES.map(r => r.test(formData.password)));
-  }, [formData.password]);
-
+  const ruleResults = evaluatePassword(formData.password);
   const strength = ruleResults.filter(Boolean).length;
   const allPassed = strength === 4;
 
@@ -108,19 +103,6 @@ export default function RegisterPage() {
     }
   };
 
-  const EyeIcon = () => (
-    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-    </svg>
-  );
-
-  const EyeOffIcon = () => (
-    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
-    </svg>
-  );
-
   return (
     <GoogleOAuthProvider clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!} locale="en">
       <div className="flex flex-col space-y-2 text-center">
@@ -183,52 +165,23 @@ export default function RegisterPage() {
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                   onFocus={() => setPasswordFocused(true)}
                 />
-                <button
-                  type="button"
-                  tabIndex={-1}
+                <PasswordVisibilityToggle
+                  visible={showPassword}
+                  onToggle={() => setShowPassword(!showPassword)}
                   className="absolute right-0 top-0 h-full px-3 text-zinc-400 hover:text-zinc-200 transition-colors"
-                  onClick={() => setShowPassword(!showPassword)}
-                >
-                  {showPassword ? <EyeOffIcon /> : <EyeIcon />}
-                </button>
+                />
               </div>
 
               {/* Strength bar + checklist */}
               {formData.password && (
                 <div className="space-y-2">
                   <div className="flex items-center gap-2">
-                    <div className="flex gap-1 h-1.5 flex-1">
-                      {[0, 1, 2, 3].map((i) => (
-                        <div
-                          key={i}
-                          className={`h-full flex-1 rounded-full transition-all duration-300 ${
-                            i < strength ? strengthColor : 'bg-zinc-800'
-                          }`}
-                        />
-                      ))}
-                    </div>
+                    <PasswordStrengthBar score={strength} color={strengthColor} className="flex-1" />
                     {strengthLabel}
                   </div>
 
                   {passwordFocused && (
-                    <ul className="space-y-1 pt-0.5">
-                      {PASSWORD_RULES.map((rule, i) => (
-                        <li key={i} className="flex items-center gap-2 text-xs">
-                          {ruleResults[i] ? (
-                            <svg className="h-3.5 w-3.5 text-green-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                            </svg>
-                          ) : (
-                            <svg className="h-3.5 w-3.5 text-zinc-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                          )}
-                          <span className={ruleResults[i] ? 'text-zinc-400' : 'text-zinc-500'}>
-                            {rule.label}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
+                    <PasswordRequirements results={ruleResults} className="space-y-1 pt-0.5" />
                   )}
                 </div>
               )}
@@ -254,14 +207,11 @@ export default function RegisterPage() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                 />
-                <button
-                  type="button"
-                  tabIndex={-1}
+                <PasswordVisibilityToggle
+                  visible={showConfirm}
+                  onToggle={() => setShowConfirm(!showConfirm)}
                   className="absolute right-0 top-0 h-full px-3 text-zinc-400 hover:text-zinc-200 transition-colors"
-                  onClick={() => setShowConfirm(!showConfirm)}
-                >
-                  {showConfirm ? <EyeOffIcon /> : <EyeIcon />}
-                </button>
+                />
               </div>
               {confirmPassword && !passwordsMatch && (
                 <p className="text-xs text-red-400">Passwords do not match</p>
