@@ -2,11 +2,11 @@
 
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import Link from 'next/link';
 import { useSearchParams, usePathname, useRouter } from 'next/navigation';
 import PriorityIcon from '@/components/PriorityIcon';
-import { supabaseBrowser } from '@/lib/supabase-browser';
+import { useUnreadCounts } from '@/hooks/useUnreadCounts';
 import type { Ticket } from '@/app/(dashboard)/tickets/page';
 
 export default function PersonalTicketTable({ tickets, userId }: { tickets: Ticket[]; userId?: string }) {
@@ -14,7 +14,7 @@ export default function PersonalTicketTable({ tickets, userId }: { tickets: Tick
   const pathname     = usePathname();
   const { replace }  = useRouter();
   const [sortConfig,   setSortConfig]   = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
-  const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
+  const unreadCounts = useUnreadCounts(userId, 'personal-unread-watch');
 
   const handleFilter = useCallback((key: string, value: string) => {
     const params = new URLSearchParams(searchParams);
@@ -22,36 +22,6 @@ export default function PersonalTicketTable({ tickets, userId }: { tickets: Tick
     params.set('page', '1');
     replace(`${pathname}?${params.toString()}`);
   }, [searchParams, pathname, replace]);
-
-  const fetchUnread = useCallback(async () => {
-    if (!userId) return;
-    const { data, error } = await supabaseBrowser.rpc('get_unread_stats', { current_user_id: userId });
-    if (data && !error) {
-      const counts: Record<string, number> = {};
-      data.forEach((item: any) => { counts[String(item.ticket_id)] = Number(item.unread_count); });
-      setUnreadCounts(counts);
-    }
-  }, [userId]);
-
-  useEffect(() => {
-    if (!userId) return;
-    fetchUnread();
-    const interval = setInterval(fetchUnread, 15000);
-    const onVis = () => { if (document.visibilityState === 'visible') fetchUnread(); };
-    document.addEventListener('visibilitychange', onVis);
-    window.addEventListener('refresh-unread-stats', fetchUnread);
-    const channel = supabaseBrowser
-      .channel('personal-unread-watch')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'comments' },    () => fetchUnread())
-      .on('postgres_changes', { event: '*',      schema: 'public', table: 'ticket_reads' }, () => fetchUnread())
-      .subscribe();
-    return () => {
-      clearInterval(interval);
-      document.removeEventListener('visibilitychange', onVis);
-      window.removeEventListener('refresh-unread-stats', fetchUnread);
-      supabaseBrowser.removeChannel(channel);
-    };
-  }, [userId, fetchUnread]);
 
   const handleSort = (key: string) => {
     let direction: 'asc' | 'desc' = 'asc';
@@ -167,7 +137,7 @@ export default function PersonalTicketTable({ tickets, userId }: { tickets: Tick
                       <Link href={`/tickets/${ticket.id}`} className="font-medium text-zinc-200 hover:text-white hover:underline block truncate transition-colors">
                         {ticket.title || 'Untitled Ticket'}
                       </Link>
-                      {unreadCounts[String(ticket.id)] > 0 && (
+                      {unreadCounts[ticket.id] > 0 && (
                         <span className="flex-shrink-0 flex items-center gap-1 bg-red-500/10 text-red-400 border border-red-500/20 text-[10px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider">
                           <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
                           Unread

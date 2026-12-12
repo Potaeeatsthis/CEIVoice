@@ -2,10 +2,10 @@
 
 'use client';
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import PriorityIcon from './PriorityIcon';
-import { supabaseBrowser } from '@/lib/supabase-browser';
+import { useUnreadCounts } from '@/hooks/useUnreadCounts';
 
 type Ticket = {
   id: number;
@@ -39,7 +39,7 @@ export default function AssigneeTicketTable({
 }) {
   const [tickets, setTickets] = useState(initialTickets);
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
-  const [unreadCounts, setUnreadCounts] = useState<Record<number, number>>({});
+  const unreadCounts = useUnreadCounts(userId, 'assignee-unread-watch');
 
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [priorityFilter, setPriorityFilter] = useState<string>('ALL');
@@ -51,49 +51,6 @@ export default function AssigneeTicketTable({
   useEffect(() => {
     setTickets(initialTickets);
   }, [initialTickets]);
-
-  const fetchUnread = useCallback(async () => {
-    if (!userId) return;
-    const { data, error } = await supabaseBrowser.rpc('get_unread_stats', { current_user_id: userId });
-    if (data && !error) {
-      const counts: Record<number, number> = {};
-      data.forEach((item: any) => {
-        counts[Number(item.ticket_id)] = Number(item.unread_count);
-      });
-      setUnreadCounts(counts);
-    }
-  }, [userId]);
-
-  useEffect(() => {
-    if (!userId) return;
-
-    fetchUnread();
-
-    const interval = setInterval(fetchUnread, 15000);
-
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible') fetchUnread();
-    };
-    document.addEventListener('visibilitychange', handleVisibility);
-
-    // Manual refresh trigger
-    window.addEventListener('refresh-unread-stats', fetchUnread);
-
-    const channel = supabaseBrowser
-      .channel('assignee-unread-watch')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'comments' }, () => fetchUnread())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'ticket_reads' }, () => fetchUnread())
-      .subscribe((status) => {
-        console.log('📡 Assignee realtime status:', status);
-      });
-
-    return () => {
-      clearInterval(interval);
-      document.removeEventListener('visibilitychange', handleVisibility);
-      window.removeEventListener('refresh-unread-stats', fetchUnread);
-      supabaseBrowser.removeChannel(channel);
-    };
-  }, [userId, fetchUnread]);
 
   const filteredTickets = useMemo(() => {
     return tickets.filter((ticket) => {

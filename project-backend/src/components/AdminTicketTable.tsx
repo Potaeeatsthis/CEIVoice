@@ -2,11 +2,11 @@
 
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import PriorityIcon from './PriorityIcon';
 import MergeTicketModal from './MergeTicketModal';
-import { supabaseBrowser } from '@/lib/supabase-browser';
+import { useUnreadCounts } from '@/hooks/useUnreadCounts';
 
 type Ticket = {
   id: number;
@@ -34,7 +34,7 @@ export default function AdminTicketTable({ initialTickets, userId }: { initialTi
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [isMergeModalOpen, setIsMergeModalOpen] = useState(false);
-  const [unreadCounts, setUnreadCounts] = useState<Record<number, number>>({});
+  const unreadCounts = useUnreadCounts(userId, 'admin-unread-watch');
   
   const [isFindingSimilar, setIsFindingSimilar] = useState(false);
   
@@ -50,48 +50,6 @@ export default function AdminTicketTable({ initialTickets, userId }: { initialTi
     setTickets(initialTickets);
     setSelectedIds([]);
   }, [initialTickets]);
-
-  const fetchUnread = useCallback(async () => {
-    if (!userId) return;
-    const { data, error } = await supabaseBrowser.rpc('get_unread_stats', { current_user_id: userId });
-    if (data && !error) {
-      const counts: Record<number, number> = {};
-      data.forEach((item: any) => {
-        counts[Number(item.ticket_id)] = Number(item.unread_count);
-      });
-      setUnreadCounts(counts);
-    }
-  }, [userId]);
-
-  useEffect(() => {
-    if (!userId) return;
-
-    fetchUnread();
-
-    const interval = setInterval(fetchUnread, 15000);
-
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible') fetchUnread();
-    };
-    document.addEventListener('visibilitychange', handleVisibility);
-
-    window.addEventListener('refresh-unread-stats', fetchUnread);
-
-    const channel = supabaseBrowser
-      .channel('admin-unread-watch')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'comments' }, () => fetchUnread())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'ticket_reads' }, () => fetchUnread())
-      .subscribe((status) => {
-        console.log('📡 Admin realtime status:', status);
-      });
-
-    return () => {
-      clearInterval(interval);
-      document.removeEventListener('visibilitychange', handleVisibility);
-      window.removeEventListener('refresh-unread-stats', fetchUnread);
-      supabaseBrowser.removeChannel(channel);
-    };
-  }, [userId, fetchUnread]);
 
   const handleSort = (key: string) => {
     let direction: 'asc' | 'desc' = 'asc';
