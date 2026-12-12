@@ -178,9 +178,9 @@ export async function sendRoleUpdatedEmail(
   if (!process.env.RESEND_API_KEY) return;
 
   await resend.emails.send({
-    from: 'CEiVoice System <support@ceivoice.com>',
+    from: 'CEIVoice Admin <system@ceivoice.com>',
     to: userEmail,
-    subject: 'Your CEiVoice account role has been updated',
+    subject: 'Your CEIVoice Role Has Been Updated',
     react: RoleUpdatedEmail({
       userName,
       newRole,
@@ -199,9 +199,9 @@ export async function sendWelcomeEmail(
   if (!process.env.RESEND_API_KEY) return;
 
   await resend.emails.send({
-    from: 'CEiVoice System <support@ceivoice.com>',
+    from: 'CEiVoice Support <support@ceivoice.com>',
     to: userEmail,
-    subject: 'Welcome to CEiVoice',
+    subject: 'Welcome to CEiVoice!',
     react: createElement(WelcomeEmail, { fullName, role }),
   });
 }

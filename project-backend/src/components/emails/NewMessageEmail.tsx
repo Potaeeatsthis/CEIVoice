@@ -1,16 +1,8 @@
 // src/components/emails/NewMessageEmail.tsx
 
-import {
-  Body,
-  Button,
-  Container,
-  Head,
-  Html,
-  Preview,
-  Section,
-  Text,
-} from '@react-email/components';
+import { Button, Section, Text } from '@react-email/components';
 import * as React from 'react';
+import { ReactEmailLayout, reactEmailStyles } from './EmailLayout';
 
 interface NewMessageEmailProps {
   recipientName: string;
@@ -30,133 +22,50 @@ export const NewMessageEmail = ({
   ticketUrl,
 }: NewMessageEmailProps) => {
   return (
-    <Html>
-      <Head />
-      <Preview>New message in Ticket #{ticketId} from {senderName}</Preview>
-      <Body style={main}>
-        <Container style={container}>
-          <Section style={header}>
-            <Text style={headerText}>CEIVOICE SUPPORT</Text>
-          </Section>
+    <ReactEmailLayout
+      preview={`New message in Ticket #${ticketId} from ${senderName}`}
+      headerText="CEIVOICE SUPPORT"
+      footerText="© 2026 CEiVoice System. All rights reserved."
+    >
+      <Text style={reactEmailStyles.badge}>New Message</Text>
 
-          <Section style={body}>
-            <Text style={badge}>New Message</Text>
+      <Text style={reactEmailStyles.title}>You have a new message</Text>
 
-            <Text style={title}>You have a new message</Text>
+      <Text style={reactEmailStyles.text}>Hello {recipientName},</Text>
 
-            <Text style={text}>Hello {recipientName},</Text>
+      <Text style={reactEmailStyles.text}>
+        <strong style={{ color: '#ffffff' }}>{senderName}</strong> sent a
+        new message on your ticket.
+      </Text>
 
-            <Text style={text}>
-              <strong style={{ color: '#ffffff' }}>{senderName}</strong> sent a
-              new message on your ticket.
-            </Text>
+      {/* Ticket details */}
+      <Section style={reactEmailStyles.detailsBox}>
+        <Text style={reactEmailStyles.detailLabel}>TICKET ID</Text>
+        <Text style={detailValue}>#{ticketId}</Text>
 
-            {/* Ticket details */}
-            <Section style={detailsBox}>
-              <Text style={detailLabel}>TICKET ID</Text>
-              <Text style={detailValue}>#{ticketId}</Text>
+        <Text style={reactEmailStyles.detailLabel}>SUBJECT</Text>
+        <Text style={detailValue}>{ticketTitle}</Text>
 
-              <Text style={detailLabel}>SUBJECT</Text>
-              <Text style={detailValue}>{ticketTitle}</Text>
+        <Text style={reactEmailStyles.detailLabel}>MESSAGE</Text>
+        <Text style={messageBox}>&quot;{messageContent}&quot;</Text>
+      </Section>
 
-              <Text style={detailLabel}>MESSAGE</Text>
-              <Text style={messageBox}>"{messageContent}"</Text>
-            </Section>
+      <Section style={{ marginTop: '24px', marginBottom: '32px' }}>
+        <Button href={ticketUrl} style={reactEmailStyles.button}>
+          View Conversation
+        </Button>
+      </Section>
 
-            <Section style={{ marginTop: '24px', marginBottom: '32px' }}>
-              <Button href={ticketUrl} style={button}>
-                View Conversation
-              </Button>
-            </Section>
-
-            <Text style={subtext}>
-              To reduce inbox clutter, we won't email you again for this ticket
-              for at least 10 minutes.
-            </Text>
-          </Section>
-
-          <Section style={footer}>
-            <Text style={footerText}>
-              © 2026 CEiVoice System. All rights reserved.
-            </Text>
-          </Section>
-        </Container>
-      </Body>
-    </Html>
+      <Text style={reactEmailStyles.subtext}>
+        To reduce inbox clutter, we won&apos;t email you again for this ticket
+        for at least 10 minutes.
+      </Text>
+    </ReactEmailLayout>
   );
 };
 
 export default NewMessageEmail;
 
-const main = {
-  backgroundColor: '#0a0a0a',
-  fontFamily: 'Helvetica, Arial, sans-serif',
-  padding: '40px 20px',
-};
-const container = {
-  maxWidth: '600px',
-  margin: '0 auto',
-  backgroundColor: '#1a1a1a',
-  borderRadius: '8px',
-  overflow: 'hidden',
-};
-const header = {
-  backgroundColor: '#000000',
-  padding: '24px',
-  textAlign: 'center' as const,
-};
-const headerText = {
-  margin: 0,
-  color: '#00e676',
-  fontSize: '18px',
-  fontWeight: 'bold',
-  letterSpacing: '2px',
-  textTransform: 'uppercase' as const,
-};
-const body = { padding: '32px' };
-const badge = {
-  display: 'inline-block',
-  backgroundColor: '#004d28',
-  color: '#00e676',
-  padding: '6px 14px',
-  borderRadius: '9999px',
-  fontSize: '13px',
-  fontWeight: 'bold',
-  marginBottom: '24px',
-};
-const title = {
-  margin: '0 0 24px 0',
-  color: '#ffffff',
-  fontSize: '26px',
-  fontWeight: 'bold',
-};
-const text = {
-  margin: '0 0 16px 0',
-  color: '#a3a3a3',
-  fontSize: '15px',
-  lineHeight: '1.6',
-};
-const subtext = {
-  margin: '0 0 16px 0',
-  color: '#6b7280',
-  fontSize: '13px',
-  lineHeight: '1.6',
-};
-const detailsBox = {
-  backgroundColor: '#262626',
-  borderRadius: '6px',
-  padding: '24px',
-  borderLeft: '4px solid #00e676',
-  margin: '32px 0',
-};
-const detailLabel = {
-  margin: '0 0 6px 0',
-  color: '#737373',
-  fontSize: '12px',
-  fontWeight: 'bold',
-  letterSpacing: '1px',
-  textTransform: 'uppercase' as const,
-};
 const detailValue = {
   margin: '0 0 20px 0',
   color: '#ffffff',
@@ -172,18 +81,3 @@ const messageBox = {
   padding: '12px 16px',
   borderRadius: '4px',
 };
-const button = {
-  backgroundColor: '#00e676',
-  color: '#000000',
-  padding: '12px 20px',
-  borderRadius: '6px',
-  textDecoration: 'none',
-  fontWeight: 'bold',
-  display: 'inline-block',
-};
-const footer = {
-  backgroundColor: '#000000',
-  padding: '24px',
-  textAlign: 'center' as const,
-};
-const footerText = { margin: 0, color: '#525252', fontSize: '13px' };
